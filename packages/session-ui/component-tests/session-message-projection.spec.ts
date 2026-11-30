@@ -75,7 +75,7 @@ story.describe("message actions menu", () => {
       await expect(chevron).toHaveCSS("opacity", "1")
       await more.click()
       const menu = page.getByRole("menu")
-      await expect(menu.locator("time")).toHaveText("Jan 1, 2025, 12:00 AM")
+      await expect(menu.locator("time")).toHaveText("1 Jan 2025, 12:00 AM")
       await expect(fork).toBeEnabled()
       await expect(copy).toBeEnabled()
       await expect(revert).toBeEnabled()
@@ -121,7 +121,7 @@ story.describe("message actions menu", () => {
     },
   )
 
-  story("names the day again in the menu and the response footer once the date changes", async ({ mount, page }) => {
+  story("names the day again in the menu, the user time, and the response footer once the date changes", async ({ mount, page }) => {
     // The prompt is sent at midnight on 1 January 2025 and its turn finishes five minutes later; the page opens late that day.
     await page.clock.install({ time: new Date("2025-01-01T23:59:30Z") })
     const timeline = await mount("current-session-timeline-rows--response-speed")
@@ -133,6 +133,7 @@ story.describe("message actions menu", () => {
     await page.clock.fastForward("01:00")
     await expect(finished).toHaveText("Yesterday, 12:05 AM")
     await timeline.getByText("Check the timeline performance.", { exact: true }).hover()
+    await expect(timeline.locator('[data-slot="user-message-meta-item"]').last()).toHaveText("Yesterday, 12:00 AM")
     await timeline.getByRole("button", { name: "More actions", exact: true }).click()
     await expect(page.getByRole("menu").locator("time")).toHaveText("Yesterday, 12:00 AM")
   })
@@ -153,7 +154,7 @@ story.describe("message actions menu", () => {
 
       await page.clock.setSystemTime(new Date("2025-01-03T09:00:00Z"))
       await page.evaluate(() => window.dispatchEvent(new Event("focus")))
-      await expect(finished).toHaveText("Jan 1, 12:05 AM")
+      await expect(finished).toHaveText("1 Jan, 12:05 AM")
     },
   )
 
@@ -396,13 +397,15 @@ story("marks pending metadata without badging delivered, starting, or queued pro
   }
 
   await text.hover()
-  await expect(timeline.locator('[data-slot="user-message-meta-item"]')).toHaveText([
-    "Build",
-    "Claude Sonnet 4",
-    "Balanced",
-  ])
-  const separator = timeline.locator('[data-slot="user-message-meta-label"] [data-slot="user-message-meta-separator"]')
-  await expect(separator).toHaveText("\u00B7")
+  const metaItems = timeline.locator('[data-slot="user-message-meta-item"]')
+  await expect(metaItems).toHaveCount(4)
+  await expect(metaItems.nth(0)).toHaveText("Build")
+  await expect(metaItems.nth(1)).toHaveText("Claude Sonnet 4")
+  await expect(metaItems.nth(2)).toHaveText("Balanced")
+  await expect(metaItems.nth(3).locator("time")).toHaveAttribute("datetime", "2025-01-01T00:00:00.000Z")
+  const separators = timeline.locator('[data-slot="user-message-meta-label"] [data-slot="user-message-meta-separator"]')
+  await expect(separators).toHaveCount(2)
+  await expect(separators.first()).toHaveText("\u00B7")
   await expect(timeline.locator('[data-slot="user-message-meta-label"]')).toHaveCSS("gap", "4px")
 
   // A steer reads agent · model · Pending. Pending stays in view; the agent and model show on hover, as on any message.

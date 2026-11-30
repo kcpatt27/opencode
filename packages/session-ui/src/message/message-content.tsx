@@ -89,7 +89,7 @@ import {
 } from "./paced-text-machine"
 import { createCopyFeedback, writeClipboard } from "../components/copy"
 
-type MetaItem = { label: string; variant?: boolean }
+type MetaItem = { label: string; variant?: boolean; at?: number }
 
 // The variant follows the model name without a separator, so the model leads.
 function modelItems(data: ReturnType<typeof useData>, model: SessionMessageAssistant["model"]): MetaItem[] {
@@ -118,7 +118,7 @@ function MetaItems(props: { items: MetaItem[]; slot: "user-message" | "text-part
             data-variant={item.variant ? "" : undefined}
             dir={props.slot === "text-part" ? "auto" : undefined}
           >
-            {item.label}
+            {item.at ? <time dateTime={new Date(item.at).toISOString()}>{item.label}</time> : item.label}
           </span>
         </>
       )}
@@ -283,9 +283,20 @@ export function CurrentUserMessageDisplay(props: {
 
   const today = useToday()
   const sent = createMemo(() => messageTime(props.message.time.created, today(), i18n.locale()))
+  const sentLabel = createMemo(() =>
+    messageTime(props.message.time.created, today(), i18n.locale(), { bareToday: true }),
+  )
 
   // A waiting steer reads agent · model · Pending; mobile shows the agent and model in the composer instead.
-  const metaLabels = createMemo(() => (mobile() ? [] : [...agentItems(), ...modelItems(data, props.model)]))
+  const metaLabels = createMemo(() =>
+    mobile()
+      ? []
+      : [
+          ...agentItems(),
+          ...modelItems(data, props.model),
+          ...(waiting() ? [] : [{ label: sentLabel(), at: props.message.time.created }]),
+        ],
+  )
 
   // In a run, only the last message keeps the meta line; every bubble offers its actions from its own chevron.
   // Bubble corners tighten where two bubbles meet, as in the iOS app's grouped corners.
