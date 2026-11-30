@@ -151,6 +151,8 @@ function PreparingSession(props: { sessionID: string; pending: PendingSession })
       <DataProvider
         directory={props.pending.draft.directory}
         agents={settings.visibility.customAgents()}
+        timestamps={settings.general.showMessageTimestamps()}
+        timestampFormat={settings.general.timestampFormat()}
         data={{
           session: [],
           session_status: {},

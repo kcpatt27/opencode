@@ -2251,3 +2251,10 @@
     }
   }
 }
+
+/* Opt-in timestamps are inline, so the meta line and response footer do not wait for hover. */
+[data-component="session-timeline"][data-timestamps] [data-slot="user-message-copy-wrapper"],
+[data-component="session-timeline"][data-timestamps] [data-slot="text-part-copy-wrapper"] {
+  opacity: 1;
+  pointer-events: auto;
+}

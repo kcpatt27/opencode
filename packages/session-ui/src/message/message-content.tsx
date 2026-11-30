@@ -282,21 +282,23 @@ export function CurrentUserMessageDisplay(props: {
   })
 
   const today = useToday()
-  const sent = createMemo(() => messageTime(props.message.time.created, today(), i18n.locale()))
+  const timestampFormat = () => (data.timestamps ? data.timestampFormat : "locale")
+  const sent = createMemo(() =>
+    messageTime(props.message.time.created, today(), i18n.locale(), { format: timestampFormat() }),
+  )
   const sentLabel = createMemo(() =>
-    messageTime(props.message.time.created, today(), i18n.locale(), { bareToday: true }),
+    messageTime(props.message.time.created, today(), i18n.locale(), {
+      bareToday: true,
+      format: timestampFormat(),
+    }),
   )
 
   // A waiting steer reads agent · model · Pending; mobile shows the agent and model in the composer instead.
-  const metaLabels = createMemo(() =>
-    mobile()
-      ? []
-      : [
-          ...agentItems(),
-          ...modelItems(data, props.model),
-          ...(waiting() ? [] : [{ label: sentLabel(), at: props.message.time.created }]),
-        ],
-  )
+  const metaLabels = createMemo(() => {
+    const labels = mobile() ? [] : [...agentItems(), ...modelItems(data, props.model)]
+    if (!data.timestamps || waiting()) return labels
+    return [...labels, { label: sentLabel(), at: props.message.time.created }]
+  })
 
   // In a run, only the last message keeps the meta line; every bubble offers its actions from its own chevron.
   // Bubble corners tighten where two bubbles meet, as in the iOS app's grouped corners.
@@ -1177,7 +1179,7 @@ export function AssistantTextContent(props: {
                 </span>
               )}
             </Show>
-            <Show when={props.turnCompletedAt ?? props.message.time.completed}>
+            <Show when={data.timestamps ? (props.turnCompletedAt ?? props.message.time.completed) : undefined}>
               {(completed) => {
                 const today = useToday()
 
@@ -1185,7 +1187,10 @@ export function AssistantTextContent(props: {
                   <span data-slot="text-part-meta-time">
                     <span aria-hidden="true">{"\u00B7"}</span>
                     <time dateTime={new Date(completed()).toISOString()} dir="auto">
-                      {messageTime(completed(), today(), i18n.locale(), { bareToday: true })}
+                      {messageTime(completed(), today(), i18n.locale(), {
+                        bareToday: true,
+                        format: data.timestampFormat,
+                      })}
                     </time>
                   </span>
                 )

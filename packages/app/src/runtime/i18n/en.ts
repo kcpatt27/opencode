@@ -1258,6 +1258,14 @@ export const dict = {
   "settings.timeline.row.width.focused": "Focused",
   "settings.timeline.row.width.comfortable": "Comfortable",
   "settings.timeline.row.width.wide": "Wide",
+  "settings.timeline.row.timestamps.title": "Show message timestamps",
+  "settings.timeline.row.timestamps.description":
+    "Show the send time on user messages and the finish time on responses",
+  "settings.timeline.row.timestamps.format.title": "Timestamp format",
+  "settings.timeline.row.timestamps.format.description":
+    "Follow the locale's date order or put the day first",
+  "settings.timeline.row.timestamps.format.locale": "Locale",
+  "settings.timeline.row.timestamps.format.dayFirst": "Day first",
   "settings.timeline.detail": "Timeline detail",
   "settings.timeline.description": "Choose how much detail appears in the session timeline.",
   "settings.timeline.summary": "{{preset}}:",

@@ -15,6 +15,8 @@ export function CurrentSessionProviders(props: {
   directory?: string
   /** The location's resolved feature flags, as the app passes them. */
   flags?: Readonly<Record<string, boolean>>
+  timestamps?: boolean
+  timestampFormat?: "locale" | "day-first"
   readMedia?: ReadMediaUrlFn
   turnDiff?: TurnDiffSource
   children: JSX.Element
@@ -24,6 +26,8 @@ export function CurrentSessionProviders(props: {
       directory={props.directory ?? "C:/workspaces/opencode"}
       sessionID={props.document.sessionID}
       flags={props.flags}
+      timestamps={props.timestamps}
+      timestampFormat={props.timestampFormat}
       readMedia={props.readMedia}
       data={{
         agent: [
@@ -99,6 +103,8 @@ export function CurrentSessionTimelineStory(props: {
   turnDiffs?: boolean
   turnDiff?: TurnDiffSource
   readMedia?: ReadMediaUrlFn
+  timestamps?: boolean
+  timestampFormat?: "locale" | "day-first"
 }) {
   // Inline story documents rebuild their messages on every prop read, and the timeline projection keys text by identity.
   const document = createMemo(() => props.document)
@@ -137,7 +143,13 @@ export function CurrentSessionTimelineStory(props: {
         <Show when={revision()} keyed>
           {(revision) => (
             <div data-story-revision={revision}>
-              <CurrentSessionProviders document={document()} readMedia={props.readMedia} turnDiff={props.turnDiff}>
+              <CurrentSessionProviders
+                document={document()}
+                readMedia={props.readMedia}
+                turnDiff={props.turnDiff}
+                timestamps={props.timestamps}
+                timestampFormat={props.timestampFormat}
+              >
                 <SessionTimeline
                   document={document()}
                   presentation={props.presentation}

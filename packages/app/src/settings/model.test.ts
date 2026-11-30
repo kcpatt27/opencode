@@ -100,6 +100,8 @@ describe("settings schema", () => {
         showTurnDiffs: false,
         backgroundActivity: "left",
         timelineWidth: "comfortable",
+        showMessageTimestamps: false,
+        timestampFormat: "locale",
         foldUserMessages: false,
         wrapCodeBlocks: false,
         sidebarOrganize: "list",

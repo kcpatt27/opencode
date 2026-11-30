@@ -1,7 +1,9 @@
 import { expect, story } from "../../stories/playwright/story"
 
 story("reveals turn speed with the response footer", async ({ mount, page }) => {
-  const timeline = await mount("current-session-timeline-rows--response-speed", { args: { steered: true } })
+  const timeline = await mount("current-session-timeline-rows--response-speed", {
+    args: { steered: true, timestamps: true },
+  })
 
   const footer = timeline.locator('[data-slot="text-part-copy-wrapper"]').last()
 
@@ -37,6 +39,22 @@ story("reveals turn speed with the response footer", async ({ mount, page }) => 
     await footer.getByRole("button", { name: "Copy response", exact: true }).hover()
     await expect(speed).toBeVisible()
   }
+})
+
+story("shows timestamps inline when the setting is on", async ({ mount, page }) => {
+  const timeline = await mount("current-session-timeline-rows--response-speed", {
+    args: { timestamps: true, timestampFormat: "day-first" },
+  })
+  const userFooter = timeline
+    .locator('[data-component="user-message"]')
+    .first()
+    .locator('[data-slot="user-message-copy-wrapper"]')
+  const responseFooter = timeline.locator('[data-slot="text-part-copy-wrapper"]').last()
+
+  await page.mouse.move(0, 0)
+  await expect(userFooter).toHaveCSS("opacity", "1")
+  await expect(responseFooter).toHaveCSS("opacity", "1")
+  await expect(timeline.locator('[data-slot="user-message-meta-item"] time')).toHaveCount(1)
 })
 
 story("omits turn speed when a model step has no streaming time", async ({ mount }) => {
@@ -75,7 +93,7 @@ story.describe("message actions menu", () => {
       await expect(chevron).toHaveCSS("opacity", "1")
       await more.click()
       const menu = page.getByRole("menu")
-      await expect(menu.locator("time")).toHaveText("1 Jan 2025, 12:00 AM")
+      await expect(menu.locator("time")).toHaveText("Jan 1, 2025, 12:00 AM")
       await expect(fork).toBeEnabled()
       await expect(copy).toBeEnabled()
       await expect(revert).toBeEnabled()
@@ -124,7 +142,9 @@ story.describe("message actions menu", () => {
   story("names the day again in the menu, the user time, and the response footer once the date changes", async ({ mount, page }) => {
     // The prompt is sent at midnight on 1 January 2025 and its turn finishes five minutes later; the page opens late that day.
     await page.clock.install({ time: new Date("2025-01-01T23:59:30Z") })
-    const timeline = await mount("current-session-timeline-rows--response-speed")
+    const timeline = await mount("current-session-timeline-rows--response-speed", {
+      args: { timestamps: true, timestampFormat: "day-first" },
+    })
     const finished = timeline.locator('[data-slot="text-part-meta-time"] time')
     await expect(finished).toHaveText("12:05 AM")
 
@@ -142,7 +162,9 @@ story.describe("message actions menu", () => {
     "names the day again as soon as the page is shown or focused after the machine slept",
     async ({ mount, page }) => {
       await page.clock.install({ time: new Date("2025-01-01T23:59:30Z") })
-      const timeline = await mount("current-session-timeline-rows--response-speed")
+      const timeline = await mount("current-session-timeline-rows--response-speed", {
+      args: { timestamps: true, timestampFormat: "day-first" },
+    })
       const finished = timeline.locator('[data-slot="text-part-meta-time"] time')
       await expect(finished).toHaveText("12:05 AM")
 
@@ -366,7 +388,9 @@ story("drops a pending footer at once on delivery with and without hover", async
 })
 
 story("marks pending metadata without badging delivered, starting, or queued prompts", async ({ mount, page }) => {
-  const timeline = await mount("current-prompt-message--pending")
+  const timeline = await mount("current-prompt-message--pending", {
+    args: { timestamps: true, timestampFormat: "day-first" },
+  })
   const indicator = timeline.locator('[data-slot="user-message-meta"] [data-slot="user-message-pending"]')
   const text = timeline.locator('[data-slot="user-message-text"]')
 

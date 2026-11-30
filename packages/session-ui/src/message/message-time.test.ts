@@ -13,6 +13,17 @@ test("names today and yesterday by calendar day, then dates, with the year once 
   expect(messageTime(at(2025, 10, 4, 9, 15), today, "en-GB")).toBe("4 Nov 2025, 09:15")
 })
 
+test("follows the locale order or puts the day first", () => {
+  const today = at(2026, 10, 6, 18, 0)
+  const thisYear = at(2026, 10, 4, 9, 15)
+  const lastYear = at(2025, 10, 4, 9, 15)
+
+  expect(messageTime(thisYear, today, "en-US")).toBe("Nov 4, 9:15 AM")
+  expect(messageTime(thisYear, today, "en-US", { format: "day-first" })).toBe("4 Nov, 9:15 AM")
+  expect(messageTime(lastYear, today, "en-US")).toBe("Nov 4, 2025, 9:15 AM")
+  expect(messageTime(lastYear, today, "en-US", { format: "day-first" })).toBe("4 Nov 2025, 9:15 AM")
+})
+
 test("leaves today's time bare only when asked", () => {
   const today = at(2026, 10, 6, 18, 0)
 

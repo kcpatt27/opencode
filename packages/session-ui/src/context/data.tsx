@@ -81,6 +81,10 @@ export const {
     sessionID?: string
     /** Whether message meta names the agent; the app follows its Show agent setting. Defaults to true. */
     agents?: boolean
+    /** Whether message timestamps are shown inline; the app follows its Show message timestamps setting. */
+    timestamps?: boolean
+    /** The timestamp date order; the app follows its Timestamp format setting. Defaults to the locale. */
+    timestampFormat?: "locale" | "day-first"
     shellRunning?: (id: string) => boolean
     shellOutput?: (input: ShellOutputInput) => Promise<ShellOutputOutput>
     turnDiff?: TurnDiffSource
@@ -104,6 +108,12 @@ export const {
       },
       get agents() {
         return props.agents ?? true
+      },
+      get timestamps() {
+        return props.timestamps ?? false
+      },
+      get timestampFormat() {
+        return props.timestampFormat ?? "locale"
       },
       get flags() {
         return props.flags
