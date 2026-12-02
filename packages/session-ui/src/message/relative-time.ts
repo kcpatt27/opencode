@@ -1,4 +1,5 @@
 import { createSignal, onCleanup } from "solid-js"
+import { messageTime } from "./message-time"
 
 const MINUTE = 60_000
 
@@ -18,6 +19,28 @@ export function relativeTime(created: number, now: number) {
   if (elapsed < 7 * DAY) return { unit: "day", count: Math.floor(elapsed / DAY) } as const
 
   return { unit: "date" } as const
+}
+
+/**
+ * Names a finished time the way a person reads it: "now", "1 minute ago", "3 hours ago", "yesterday", then the date
+ * once a week has passed. `today` and `format` only shape that date fallback.
+ */
+export function relativeTimeLabel(
+  time: number,
+  now: number,
+  today: number,
+  locale: string,
+  format?: "locale" | "day-first",
+) {
+  const relative = relativeTime(time, now)
+
+  if (relative.unit === "date") return messageTime(time, today, locale, { format })
+
+  const formatter = new Intl.RelativeTimeFormat(locale, { numeric: "auto" })
+
+  if (relative.unit === "now") return formatter.format(0, "second")
+
+  return formatter.format(-relative.count, relative.unit)
 }
 
 const [now, setNow] = createSignal(Date.now())

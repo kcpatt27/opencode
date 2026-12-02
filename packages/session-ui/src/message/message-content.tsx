@@ -58,7 +58,7 @@ import type {
 import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
 import { agentLabel } from "./agent-label"
 import { messageTime } from "./message-time"
-import { useToday } from "./relative-time"
+import { relativeTimeLabel, useNow, useToday } from "./relative-time"
 import { isInterruptedError } from "../timeline/turn-phase-machine"
 import { attached, typeLabel } from "../components/message-file"
 import { resolveAttachmentMediaTarget } from "./attachment-media-machine"
@@ -1070,6 +1070,8 @@ export function AssistantTextContent(props: {
   const data = useData()
   const i18n = useI18n()
   const sourcesHost = useSources()
+  const now = useNow()
+  const today = useToday()
   const numfmt = createMemo(() => new Intl.NumberFormat(i18n.locale()))
   // A footer that arrives after the reply rendered belongs to a turn that just finished, so its chip fades in.
   let rendered = false
@@ -1130,6 +1132,19 @@ export function AssistantTextContent(props: {
 
   const copy = createCopyFeedback()
 
+  // The latest response names how long ago it finished; hovering it gives the exact local time.
+  const finished = createMemo(() => {
+    const completed = props.turnCompletedAt ?? props.message.time.completed
+
+    if (!data.timestamps || completed === undefined) return undefined
+
+    return {
+      relative: relativeTimeLabel(completed, now(), today(), i18n.locale(), data.timestampFormat),
+      exact: messageTime(completed, today(), i18n.locale(), { format: data.timestampFormat }),
+      iso: new Date(completed).toISOString(),
+    }
+  })
+
   return (
     <Show when={props.text}>
       <div data-component="text-part" data-timeline-part-id={props.id}>
@@ -1168,6 +1183,20 @@ export function AssistantTextContent(props: {
           onClick={() => copy.copy(props.text)}
           aria-label={copy.copied() ? i18n.t("ui.message.copied") : i18n.t("ui.message.copyResponse")}
         />
+        <Show when={finished()}>
+          {(value) => (
+            <span data-slot="text-part-relative-time">
+              <time
+                dateTime={value().iso}
+                dir="auto"
+                title={value().exact}
+                aria-label={`${value().relative}, ${value().exact}`}
+              >
+                {value().relative}
+              </time>
+            </span>
+          )}
+        </Show>
         <Show when={meta().length > 0}>
           <span data-slot="text-part-meta">
             <MetaItems items={meta()} slot="text-part" />
@@ -1178,23 +1207,6 @@ export function AssistantTextContent(props: {
                   <span dir="auto">{label()}</span>
                 </span>
               )}
-            </Show>
-            <Show when={data.timestamps ? (props.turnCompletedAt ?? props.message.time.completed) : undefined}>
-              {(completed) => {
-                const today = useToday()
-
-                return (
-                  <span data-slot="text-part-meta-time">
-                    <span aria-hidden="true">{"\u00B7"}</span>
-                    <time dateTime={new Date(completed()).toISOString()} dir="auto">
-                      {messageTime(completed(), today(), i18n.locale(), {
-                        bareToday: true,
-                        format: data.timestampFormat,
-                      })}
-                    </time>
-                  </span>
-                )
-              }}
             </Show>
           </span>
         </Show>

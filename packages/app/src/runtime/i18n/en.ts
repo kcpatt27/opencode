@@ -1260,7 +1260,7 @@ export const dict = {
   "settings.timeline.row.width.wide": "Wide",
   "settings.timeline.row.timestamps.title": "Show message timestamps",
   "settings.timeline.row.timestamps.description":
-    "Show the send time on user messages and the finish time on responses",
+    "Show send times on your messages and how long ago the latest reply finished, with the exact time on hover",
   "settings.timeline.row.timestamps.format.title": "Timestamp format",
   "settings.timeline.row.timestamps.format.description":
     "Follow the locale's date order or put the day first",

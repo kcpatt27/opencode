@@ -601,7 +601,8 @@
     }
   }
 
-  [data-slot="text-part-meta"] {
+  [data-slot="text-part-meta"],
+  [data-slot="text-part-relative-time"] {
     display: flex;
     align-items: center;
     gap: 4px;
@@ -641,11 +642,8 @@
     }
   }
 
-  [data-slot="text-part-meta-time"] {
-    display: inline-flex;
+  [data-slot="text-part-relative-time"] {
     flex: none;
-    align-items: center;
-    gap: 4px;
   }
 
   [data-slot="text-part-meta-separator"] {

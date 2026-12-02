@@ -1,6 +1,8 @@
 import { expect, story } from "../../stories/playwright/story"
 
-story("reveals turn speed with the response footer", async ({ mount, page }) => {
+story("reveals turn speed and the reply's age with the response footer", async ({ mount, page }) => {
+  // The turn finishes at 00:05:02; a minute and a half later, its age reads "1 minute ago".
+  await page.clock.install({ time: new Date("2025-01-01T00:06:30Z") })
   const timeline = await mount("current-session-timeline-rows--response-speed", {
     args: { steered: true, timestamps: true },
   })
@@ -11,14 +13,23 @@ story("reveals turn speed with the response footer", async ({ mount, page }) => 
 
   const speed = meta.locator('[data-slot="text-part-meta-speed"]')
 
+  const stamp = footer.locator('[data-slot="text-part-relative-time"] time')
+
   await page.evaluate(() => document.fonts.ready.then(() => undefined))
   await expect(meta.locator('[data-slot="text-part-meta-item"]').last()).toHaveText("5m 2s")
   await expect(speed).toHaveText("·60.0 tok/s")
   // The turn ends when its last step completes, 302 seconds after the prompt.
-  await expect(meta.locator('[data-slot="text-part-meta-time"] time')).toHaveAttribute(
-    "datetime",
-    "2025-01-01T00:05:02.000Z",
-  )
+  await expect(stamp).toHaveText("1 minute ago")
+  await expect(stamp).toHaveAttribute("datetime", "2025-01-01T00:05:02.000Z")
+  // Hovering names the exact local time, and the label follows the Copy button.
+  const exact = await stamp.getAttribute("title")
+  expect(exact).toMatch(/\d{1,2}:\d{2}/)
+  await expect(stamp).toHaveAttribute("aria-label", `1 minute ago, ${exact}`)
+  expect(
+    await footer.evaluate((element) =>
+      [...element.children].findIndex((child) => child.getAttribute("data-slot") === "text-part-relative-time"),
+    ),
+  ).toBe(1)
   await timeline.getByText("The timeline checks passed.", { exact: false }).hover()
   await expect(footer).toHaveCSS("opacity", "1")
   await expect(speed).toBeVisible()
@@ -41,7 +52,8 @@ story("reveals turn speed with the response footer", async ({ mount, page }) => 
   }
 })
 
-story("shows timestamps inline when the setting is on", async ({ mount, page }) => {
+story("shows the user send time and the reply's age when the setting is on", async ({ mount, page }) => {
+  await page.clock.install({ time: new Date("2025-01-01T00:06:30Z") })
   const timeline = await mount("current-session-timeline-rows--response-speed", {
     args: { timestamps: true, timestampFormat: "day-first" },
   })
@@ -55,6 +67,9 @@ story("shows timestamps inline when the setting is on", async ({ mount, page }) 
   await expect(userFooter).toHaveCSS("opacity", "1")
   await expect(responseFooter).toHaveCSS("opacity", "1")
   await expect(timeline.locator('[data-slot="user-message-meta-item"] time')).toHaveCount(1)
+  const stamp = responseFooter.locator('[data-slot="text-part-relative-time"] time')
+  await expect(stamp).toHaveText("1 minute ago")
+  await expect(stamp).toHaveAttribute("datetime", "2025-01-01T00:05:02.000Z")
 })
 
 story("omits turn speed when a model step has no streaming time", async ({ mount }) => {
@@ -66,6 +81,8 @@ story("omits turn speed when a model step has no streaming time", async ({ mount
   await meta.hover()
   await expect(meta).toContainText("5m 2s")
   await expect(meta.locator('[data-slot="text-part-meta-speed"]')).toHaveCount(0)
+  // The setting is off, so no finish time is named.
+  await expect(timeline.locator('[data-slot="text-part-relative-time"]')).toHaveCount(0)
 })
 
 story.describe("message actions menu", () => {
@@ -139,19 +156,18 @@ story.describe("message actions menu", () => {
     },
   )
 
-  story("names the day again in the menu, the user time, and the response footer once the date changes", async ({ mount, page }) => {
+  story("counts the reply's age up, and names the day again in the menu and user time once the date changes", async ({ mount, page }) => {
     // The prompt is sent at midnight on 1 January 2025 and its turn finishes five minutes later; the page opens late that day.
     await page.clock.install({ time: new Date("2025-01-01T23:59:30Z") })
     const timeline = await mount("current-session-timeline-rows--response-speed", {
       args: { timestamps: true, timestampFormat: "day-first" },
     })
-    const finished = timeline.locator('[data-slot="text-part-meta-time"] time')
-    await expect(finished).toHaveText("12:05 AM")
+    const finished = timeline.locator('[data-slot="text-part-relative-time"] time')
+    await expect(finished).toHaveText("23 hours ago")
 
-    // Still open a minute after midnight, without a reload. Jump before opening the menu: a clock jump right after the
-    // menu closes takes seconds.
-    await page.clock.fastForward("01:00")
-    await expect(finished).toHaveText("Yesterday, 12:05 AM")
+    // Six minutes later the turn is a day old, while the user time and the menu name the day it was sent.
+    await page.clock.fastForward("06:00")
+    await expect(finished).toHaveText("yesterday")
     await timeline.getByText("Check the timeline performance.", { exact: true }).hover()
     await expect(timeline.locator('[data-slot="user-message-meta-item"]').last()).toHaveText("Yesterday, 12:00 AM")
     await timeline.getByRole("button", { name: "More actions", exact: true }).click()
@@ -159,24 +175,24 @@ story.describe("message actions menu", () => {
   })
 
   story(
-    "names the day again as soon as the page is shown or focused after the machine slept",
+    "counts the reply's age up as soon as the page is shown or focused after the machine slept",
     async ({ mount, page }) => {
       await page.clock.install({ time: new Date("2025-01-01T23:59:30Z") })
       const timeline = await mount("current-session-timeline-rows--response-speed", {
-      args: { timestamps: true, timestampFormat: "day-first" },
-    })
-      const finished = timeline.locator('[data-slot="text-part-meta-time"] time')
-      await expect(finished).toHaveText("12:05 AM")
+        args: { timestamps: true, timestampFormat: "day-first" },
+      })
+      const finished = timeline.locator('[data-slot="text-part-relative-time"] time')
+      await expect(finished).toHaveText("23 hours ago")
 
-      // Asleep: the date moves on while no timer fires.
+      // Asleep: more than a day passes while no timer fires.
       await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1_000)
-      await page.clock.setSystemTime(new Date("2025-01-02T09:00:00Z"))
+      await page.clock.setSystemTime(new Date("2025-01-02T23:59:30Z"))
       await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")))
-      await expect(finished).toHaveText("Yesterday, 12:05 AM")
+      await expect(finished).toHaveText("yesterday")
 
       await page.clock.setSystemTime(new Date("2025-01-03T09:00:00Z"))
       await page.evaluate(() => window.dispatchEvent(new Event("focus")))
-      await expect(finished).toHaveText("1 Jan, 12:05 AM")
+      await expect(finished).toHaveText("2 days ago")
     },
   )
 
