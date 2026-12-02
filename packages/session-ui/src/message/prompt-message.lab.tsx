@@ -8,13 +8,29 @@ import { CURRENT_SESSION_ID, LAB_MODEL, LAB_TIME } from "../lab/current-session-
 
 const statuses = ["delivered", "starting", "steering", "stranded", "queued", "sending"] as const
 
-type Args = { status: (typeof statuses)[number]; voice: boolean; text: boolean; grouped: boolean; fails: boolean }
+type Args = {
+  status: (typeof statuses)[number]
+  voice: boolean
+  text: boolean
+  grouped: boolean
+  fails: boolean
+  timestamps: boolean
+  timestampFormat: "locale" | "day-first"
+}
 
 export default {
   title: "OpenCode/Conversation/Prompt message",
   id: "current-prompt-message",
   parameters: { layout: "fullscreen" },
-  args: { status: "steering", voice: false, text: true, grouped: false, fails: false } satisfies Args,
+  args: {
+    status: "steering",
+    voice: false,
+    text: true,
+    grouped: false,
+    fails: false,
+    timestamps: false,
+    timestampFormat: "locale",
+  } satisfies Args,
   argTypes: { status: { options: statuses } },
 }
 
@@ -23,7 +39,7 @@ export const Pending = {
     const [state, setState] = createStore({ ...args, failures: 0 })
 
     // Frame controls and host callbacks can still change the fixture after a panel edit.
-    for (const key of ["status", "voice", "text", "grouped", "fails"] as const) {
+    for (const key of ["status", "voice", "text", "grouped", "fails", "timestamps", "timestampFormat"] as const) {
       createEffect(() => setState({ [key]: args[key] }))
     }
 
@@ -114,7 +130,11 @@ export const Pending = {
           </label>
           <output aria-label="Failed actions">{state.failures}</output>
         </div>
-        <CurrentSessionProviders document={document()}>
+        <CurrentSessionProviders
+          document={document()}
+          timestamps={state.timestamps}
+          timestampFormat={state.timestampFormat}
+        >
           <Show when={state.grouped && state.text}>
             <CurrentUserMessageDisplay
               sessionID={CURRENT_SESSION_ID}

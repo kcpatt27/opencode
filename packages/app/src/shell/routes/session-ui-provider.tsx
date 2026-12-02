@@ -263,6 +263,8 @@ export function SessionUIProvider(
         directory={directory()}
         sessionID={params.id}
         agents={settings.visibility.customAgents()}
+        timestamps={settings.general.showMessageTimestamps()}
+        timestampFormat={settings.general.timestampFormat()}
         flags={data.location.flags.list({ directory: directory() })}
         shellRunning={(id) => !!data.shell.get(id)}
         shellOutput={(input) => serverSDK.api.shell.output(input)}

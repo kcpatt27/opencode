@@ -72,12 +72,19 @@ export const StreamingReasoningAndText = {
 }
 
 export const ResponseSpeed = {
-  args: { measured: true, steered: false },
-  render: (args: { measured: boolean; steered: boolean }) => (
+  args: { measured: true, steered: false, timestamps: false, timestampFormat: "locale" },
+  render: (args: {
+    measured: boolean
+    steered: boolean
+    timestamps: boolean
+    timestampFormat: "locale" | "day-first"
+  }) => (
     <CurrentSessionTimelineLab
       title="Response speed"
       description="Hover the response to reveal tokens per second across both model steps."
       width="720px"
+      timestamps={args.timestamps}
+      timestampFormat={args.timestampFormat}
       document={{
         sessionID: CURRENT_SESSION_ID,
         status: { type: "idle" },

@@ -38,6 +38,8 @@ export type BackgroundActivity = Settings["general"]["backgroundActivity"]
 
 export type TimelineWidth = Settings["general"]["timelineWidth"]
 
+export type TimestampFormat = "locale" | "day-first"
+
 export type SidebarOrganize = Exclude<Settings["general"]["sidebarOrganize"], "projects">
 
 export type TabLayout = Settings["appearance"]["tabLayout"]
@@ -143,6 +145,10 @@ const generalSchema = Persistence.struct({
   showTurnDiffs: Schema.Boolean,
   backgroundActivity: Schema.Literals(["off", "left", "center", "right"]),
   timelineWidth: Schema.Literals(["focused", "comfortable", "wide"]),
+  // Off by default: the timestamp is a new visible surface, so it is opt-in.
+  showMessageTimestamps: Persistence.optional(Schema.Boolean),
+  // "locale" follows the app locale's date order; "day-first" is 4 Nov 2025.
+  timestampFormat: Persistence.optional(Schema.Literals(["locale", "day-first"])),
   foldUserMessages: Schema.Boolean,
   wrapCodeBlocks: Schema.Boolean,
   // The question dock that answers from the composer. Only local and dev builds offer it, on by default there.
@@ -363,6 +369,8 @@ export const defaultSettings: Settings = {
     showTurnDiffs: false,
     backgroundActivity: "left",
     timelineWidth: "comfortable",
+    showMessageTimestamps: false,
+    timestampFormat: "locale",
     foldUserMessages: false,
     wrapCodeBlocks: false,
     sidebarOrganize: "list",
@@ -547,6 +555,20 @@ export const { use: useSettings, provider: SettingsProvider } = createSimpleCont
         timelineWidth,
         setTimelineWidth(value: TimelineWidth) {
           setStore("general", "timelineWidth", value)
+        },
+        showMessageTimestamps: withFallback(
+          () => store.general?.showMessageTimestamps,
+          defaultSettings.general.showMessageTimestamps,
+        ),
+        setShowMessageTimestamps(value: boolean) {
+          setStore("general", "showMessageTimestamps", value)
+        },
+        timestampFormat: withFallback(
+          () => store.general?.timestampFormat as TimestampFormat | undefined,
+          "locale",
+        ),
+        setTimestampFormat(value: TimestampFormat) {
+          setStore("general", "timestampFormat", value)
         },
         foldUserMessages: withFallback(() => store.general?.foldUserMessages, defaultSettings.general.foldUserMessages),
         setFoldUserMessages(value: boolean) {

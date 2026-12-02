@@ -63,7 +63,7 @@ export function SessionTimeline(props: SessionTimelineProps) {
   }
 
   return (
-    <div data-component="session-timeline" class={props.class}>
+    <div data-component="session-timeline" data-timestamps={data.timestamps ? "" : undefined} class={props.class}>
       <For each={rowKeys()}>{(rowKey) => <Row rowKey={rowKey} />}</For>
     </div>
   )

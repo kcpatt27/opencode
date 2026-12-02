@@ -13,6 +13,7 @@ import {
   type FollowUpBehavior,
   type QuestionSubmitKey,
   type TimelineWidth,
+  type TimestampFormat,
   type WorkspaceDefaultDestination,
   useSettings,
 } from "@/settings/model"
@@ -229,6 +230,54 @@ const TimelineWidthSetting = () => {
   )
 }
 
+const ShowMessageTimestampsSetting: Component = () => {
+  const language = useLanguage()
+  const settings = useSettings()
+
+  return (
+    <SettingsRow
+      title={language.t("settings.timeline.row.timestamps.title")}
+      description={language.t("settings.timeline.row.timestamps.description")}
+    >
+      <div data-action="settings-show-message-timestamps">
+        <Switch
+          checked={settings.general.showMessageTimestamps()}
+          onChange={(checked) => settings.general.setShowMessageTimestamps(checked)}
+        />
+      </div>
+    </SettingsRow>
+  )
+}
+
+const TimestampFormatSetting: Component = () => {
+  const language = useLanguage()
+  const settings = useSettings()
+
+  const options = createMemo((): { value: TimestampFormat; label: string }[] => [
+    { value: "locale", label: language.t("settings.timeline.row.timestamps.format.locale") },
+    { value: "day-first", label: language.t("settings.timeline.row.timestamps.format.dayFirst") },
+  ])
+
+  return (
+    <SettingsRow
+      title={language.t("settings.timeline.row.timestamps.format.title")}
+      description={language.t("settings.timeline.row.timestamps.format.description")}
+    >
+      <Select
+        data-action="settings-timestamp-format"
+        aria-label={language.t("settings.timeline.row.timestamps.format.title")}
+        options={options()}
+        current={options().find((option) => option.value === settings.general.timestampFormat())}
+        value={(option) => option.value}
+        label={(option) => option.label}
+        placement="bottom-end"
+        gutter={6}
+        onSelect={(option) => option && settings.general.setTimestampFormat(option.value)}
+      />
+    </SettingsRow>
+  )
+}
+
 const LanguageSetting = () => {
   const language = useLanguage()
 
@@ -433,6 +482,10 @@ export const SettingsGeneral: Component = () => {
             </div>
             <TimelineWidthSetting />
             <BackgroundActivitySetting />
+            <ShowMessageTimestampsSetting />
+            <Show when={settings.general.showMessageTimestamps()}>
+              <TimestampFormatSetting />
+            </Show>
             <SettingsRow
               title={language.t("settings.timeline.row.foldUserMessages.title")}
               description={language.t("settings.timeline.row.foldUserMessages.description")}

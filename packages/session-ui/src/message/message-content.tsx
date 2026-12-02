@@ -58,7 +58,7 @@ import type {
 import type { SessionUserActions, SessionUserAttachmentReference, SessionUserComment } from "../actions"
 import { agentLabel } from "./agent-label"
 import { messageTime } from "./message-time"
-import { useToday } from "./relative-time"
+import { relativeTimeLabel, useNow, useToday } from "./relative-time"
 import { isInterruptedError } from "../timeline/turn-phase-machine"
 import { attached, typeLabel } from "../components/message-file"
 import { resolveAttachmentMediaTarget } from "./attachment-media-machine"
@@ -89,7 +89,7 @@ import {
 } from "./paced-text-machine"
 import { createCopyFeedback, writeClipboard } from "../components/copy"
 
-type MetaItem = { label: string; variant?: boolean }
+type MetaItem = { label: string; variant?: boolean; at?: number }
 
 // The variant follows the model name without a separator, so the model leads.
 function modelItems(data: ReturnType<typeof useData>, model: SessionMessageAssistant["model"]): MetaItem[] {
@@ -118,7 +118,7 @@ function MetaItems(props: { items: MetaItem[]; slot: "user-message" | "text-part
             data-variant={item.variant ? "" : undefined}
             dir={props.slot === "text-part" ? "auto" : undefined}
           >
-            {item.label}
+            {item.at ? <time dateTime={new Date(item.at).toISOString()}>{item.label}</time> : item.label}
           </span>
         </>
       )}
@@ -281,11 +281,24 @@ export function CurrentUserMessageDisplay(props: {
     return agent ? [{ label: agent }] : []
   })
 
+  const today = useToday()
+  const timestampFormat = () => (data.timestamps ? data.timestampFormat : "locale")
   // A plain function, not a memo, so each menu open compares against the current day.
-  const sent = () => messageTime(props.message.time.created, Date.now(), i18n.locale())
+  const sent = () =>
+    messageTime(props.message.time.created, Date.now(), i18n.locale(), { format: timestampFormat() })
+  const sentLabel = createMemo(() =>
+    messageTime(props.message.time.created, today(), i18n.locale(), {
+      bareToday: true,
+      format: timestampFormat(),
+    }),
+  )
 
   // A waiting steer reads agent · model · Pending; mobile shows the agent and model in the composer instead.
-  const metaLabels = createMemo(() => (mobile() ? [] : [...agentItems(), ...modelItems(data, props.model)]))
+  const metaLabels = createMemo(() => {
+    const labels = mobile() ? [] : [...agentItems(), ...modelItems(data, props.model)]
+    if (!data.timestamps || waiting()) return labels
+    return [...labels, { label: sentLabel(), at: props.message.time.created }]
+  })
 
   // In a run, only the last message keeps the meta line; every bubble offers its actions from its own chevron.
   // Bubble corners tighten where two bubbles meet, as in the iOS app's grouped corners.
@@ -1059,6 +1072,8 @@ export function AssistantTextContent(props: {
   const data = useData()
   const i18n = useI18n()
   const sourcesHost = useSources()
+  const now = useNow()
+  const today = useToday()
   const numfmt = createMemo(() => new Intl.NumberFormat(i18n.locale()))
   // A footer that arrives after the reply rendered belongs to a turn that just finished, so its chip fades in.
   let rendered = false
@@ -1119,6 +1134,19 @@ export function AssistantTextContent(props: {
 
   const copy = createCopyFeedback()
 
+  // The latest response names how long ago it finished; hovering it gives the exact local time.
+  const finished = createMemo(() => {
+    const completed = props.turnCompletedAt ?? props.message.time.completed
+
+    if (!data.timestamps || completed === undefined) return undefined
+
+    return {
+      relative: relativeTimeLabel(completed, now(), today(), i18n.locale(), data.timestampFormat),
+      exact: messageTime(completed, today(), i18n.locale(), { format: data.timestampFormat }),
+      iso: new Date(completed).toISOString(),
+    }
+  })
+
   return (
     <Show when={props.text}>
       <div data-component="text-part" data-timeline-part-id={props.id}>
@@ -1157,6 +1185,20 @@ export function AssistantTextContent(props: {
           onClick={() => copy.copy(props.text)}
           aria-label={copy.copied() ? i18n.t("ui.message.copied") : i18n.t("ui.message.copyResponse")}
         />
+        <Show when={finished()}>
+          {(value) => (
+            <span data-slot="text-part-relative-time">
+              <time
+                dateTime={value().iso}
+                dir="auto"
+                title={value().exact}
+                aria-label={`${value().relative}, ${value().exact}`}
+              >
+                {value().relative}
+              </time>
+            </span>
+          )}
+        </Show>
         <Show when={meta().length > 0}>
           <span data-slot="text-part-meta">
             <MetaItems items={meta()} slot="text-part" />
@@ -1167,20 +1209,6 @@ export function AssistantTextContent(props: {
                   <span dir="auto">{label()}</span>
                 </span>
               )}
-            </Show>
-            <Show when={props.turnCompletedAt ?? props.message.time.completed}>
-              {(completed) => {
-                const today = useToday()
-
-                return (
-                  <span data-slot="text-part-meta-time">
-                    <span aria-hidden="true">{"\u00B7"}</span>
-                    <time dateTime={new Date(completed()).toISOString()} dir="auto">
-                      {messageTime(completed(), today(), i18n.locale(), { bareToday: true })}
-                    </time>
-                  </span>
-                )
-              }}
             </Show>
           </span>
         </Show>

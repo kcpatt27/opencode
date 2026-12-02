@@ -77,6 +77,8 @@ export function createTimelineCache(
         const directory = select(() => data.directory)
         const sessionID = select(() => data.sessionID)
         const agents = select(() => data.agents)
+        const timestamps = select(() => data.timestamps)
+        const timestampFormat = select(() => data.timestampFormat)
         const flags = select(() => data.flags)
         // Local file links are not held: each view provides its own link handling for its session.
         const readImage = select(() => markdown?.readImage)
@@ -120,6 +122,12 @@ export function createTimelineCache(
                 },
                 get agents() {
                   return agents()
+                },
+                get timestamps() {
+                  return timestamps()
+                },
+                get timestampFormat() {
+                  return timestampFormat()
                 },
                 get flags() {
                   return flags()
